@@ -9,11 +9,15 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "astro": "astro"
+    "astro": "astro",
+    "check": "astro check",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "dependencies": {
     "@astrojs/netlify": "^7.0.4",
     "@astrojs/react": "^5.0.0",
+    "@astrojs/sitemap": "^3.7.3",
     "@hookform/resolvers": "^5.2.2",
     "@iconify-json/lucide": "^1.2.99",
     "@iconify-json/mdi": "^1.2.3",
@@ -30,5 +34,11 @@
     "resend": "^6.9.4",
     "tailwindcss": "^4.2.1",
     "zod": "^4.3.6"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.10",
+    "prettier": "^3.9.6",
+    "prettier-plugin-astro": "^0.14.1",
+    "typescript": "^5.9.3"
   }
 }

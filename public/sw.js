@@ -1,37 +1,84 @@
-// Define a cache name
-const CACHE_NAME = 'fanaticos-cache-v1';
+// Cache name versioned para facilitar invalidaciones
+const CACHE_NAME = "fanaticos-cache-v2";
 
-// Install event: skip waiting to activate immediately
-self.addEventListener('install', (event) => {
-  self.skipWaiting();
+// Recursos del app shell que deben estar disponibles offline
+const APP_SHELL = [
+  "/",
+  "/manifest.json",
+  "/logo.jpeg",
+  "/favicon.ico",
+  "/favicon.svg",
+  "/icon-192x192.png",
+  "/icon-512x512.png",
+];
+
+// Instalación: precargar el app shell y activar inmediatamente
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    caches
+      .open(CACHE_NAME)
+      .then((cache) => cache.addAll(APP_SHELL))
+      .then(() => self.skipWaiting()),
+  );
 });
 
-// Activate event: claim clients so the SW takes control immediately
-self.addEventListener('activate', (event) => {
-  event.waitUntil(clients.claim());
+// Activación: limpiar cachés antiguas y tomar control de los clientes
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(
+          keys
+            .filter((key) => key !== CACHE_NAME)
+            .map((key) => caches.delete(key)),
+        ),
+      )
+      .then(() => self.clients.claim()),
+  );
 });
 
-// Fetch event: simple network-first strategy to satisfy PWA requirements
-// Browsers require a fetch event handler for the "Install as App" prompt
-self.addEventListener('fetch', (event) => {
-  // Ignorar peticiones que no sean GET o que sean a esquemas raros (chrome-extension)
-  if (event.request.method !== 'GET' || !event.request.url.startsWith('http')) {
+// Estrategia: network-first con fallback a caché y al shell offline.
+// Para GET de páginas (navegación) usamos network-first para tener siempre
+// contenido fresco, pero con fallback offline.
+self.addEventListener("fetch", (event) => {
+  const { request } = event;
+
+  // Ignorar métodos que no sean GET y esquemas no http(s)
+  if (request.method !== "GET" || !request.url.startsWith("http")) {
     return;
   }
 
+  // Navegaciones: network-first, fallback a caché y luego a la página offline
+  if (request.mode === "navigate") {
+    event.respondWith(
+      fetch(request)
+        .then((response) => {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+          return response;
+        })
+        .catch(() =>
+          caches.match(request).then((cached) => cached || caches.match("/")),
+        ),
+    );
+    return;
+  }
+
+  // Otros recursos (imágenes, estilos, JS): stale-while-revalidate
   event.respondWith(
-    fetch(event.request)
-      .then((response) => {
-        // En un escenario real aquí guardaríamos en caché dinámicamente.
-        // Por ahora, simplemente retornamos la respuesta de red fresca.
-        return response;
-      })
-      .catch(() => {
-        // Fallback básico offline (Requisito indispensable para PWA Installability)
-        return new Response(
-          '<html><body><h1>Estás sin conexión a internet.</h1><p>Por favor revisa tu red para continuar escuchando Misión FM.</p></body></html>',
-          { headers: { 'Content-Type': 'text/html' } }
-        );
-      })
+    caches.match(request).then((cached) => {
+      const network = fetch(request)
+        .then((response) => {
+          if (response && response.status === 200) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+          }
+          return response;
+        })
+        .catch(() => cached);
+
+      return cached || network;
+    }),
   );
 });

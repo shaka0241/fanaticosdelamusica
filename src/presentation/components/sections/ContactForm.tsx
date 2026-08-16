@@ -1,13 +1,22 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { contactSchema, type ContactFormData } from '../../../domain/FormSchema';
 import { Send, CheckCircle2, AlertCircle } from 'lucide-react';
 import { ContactInfoPanel } from './ContactInfoPanel';
 
+const RESET_DELAY = 5000;
+
 export default function ContactForm() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitStatus, setSubmitStatus] = useState<'idle' | 'success' | 'error'>('idle');
+  const resetTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (resetTimer.current) clearTimeout(resetTimer.current);
+    };
+  }, []);
 
   const {
     register,
@@ -37,7 +46,8 @@ export default function ContactForm() {
       reset(); // Limpiar el formulario en caso de éxito
       
       // Restaurar estado después de 5 segundos
-      setTimeout(() => setSubmitStatus('idle'), 5000);
+      if (resetTimer.current) clearTimeout(resetTimer.current);
+      resetTimer.current = setTimeout(() => setSubmitStatus('idle'), RESET_DELAY);
     } catch (error) {
       console.error('Error al enviar el formulario:', error);
       setSubmitStatus('error');
@@ -75,11 +85,13 @@ export default function ContactForm() {
                                 <input
                                     id="name"
                                     type="text"
+                                    aria-invalid={errors.name ? 'true' : 'false'}
+                                    aria-describedby={errors.name ? 'name-error' : undefined}
                                     className={`w-full px-4 py-3 rounded-lg border focus:ring-2 focus:outline-none transition-colors ${errors.name ? 'border-brand-accent-red focus:border-brand-accent-red focus:ring-brand-accent-red/20' : 'border-gray-200 focus:border-brand-primary focus:ring-brand-primary/20 bg-gray-50'}`}
                                     placeholder="Juan Pérez"
                                     {...register('name')}
                                 />
-                                {errors.name && <p className="text-brand-accent-red text-xs mt-1">{errors.name.message}</p>}
+                                {errors.name && <p id="name-error" role="alert" className="text-brand-accent-red text-xs mt-1">{errors.name.message}</p>}
                             </div>
 
                             {/* Empresa */}
@@ -88,11 +100,13 @@ export default function ContactForm() {
                                 <input
                                     id="company"
                                     type="text"
+                                    aria-invalid={errors.company ? 'true' : 'false'}
+                                    aria-describedby={errors.company ? 'company-error' : undefined}
                                     className={`w-full px-4 py-3 rounded-lg border focus:ring-2 focus:outline-none transition-colors ${errors.company ? 'border-brand-accent-red focus:border-brand-accent-red focus:ring-brand-accent-red/20' : 'border-gray-200 focus:border-brand-primary focus:ring-brand-primary/20 bg-gray-50'}`}
                                     placeholder="Mi Negocio C.A."
                                     {...register('company')}
                                 />
-                                {errors.company && <p className="text-brand-accent-red text-xs mt-1">{errors.company.message}</p>}
+                                {errors.company && <p id="company-error" role="alert" className="text-brand-accent-red text-xs mt-1">{errors.company.message}</p>}
                             </div>
                         </div>
 
@@ -103,11 +117,13 @@ export default function ContactForm() {
                                 <input
                                     id="phone"
                                     type="tel"
+                                    aria-invalid={errors.phone ? 'true' : 'false'}
+                                    aria-describedby={errors.phone ? 'phone-error' : undefined}
                                     className={`w-full px-4 py-3 rounded-lg border focus:ring-2 focus:outline-none transition-colors ${errors.phone ? 'border-brand-accent-red focus:border-brand-accent-red focus:ring-brand-accent-red/20' : 'border-gray-200 focus:border-brand-primary focus:ring-brand-primary/20 bg-gray-50'}`}
                                     placeholder="0414-1234567"
                                     {...register('phone')}
                                 />
-                                {errors.phone && <p className="text-brand-accent-red text-xs mt-1">{errors.phone.message}</p>}
+                                {errors.phone && <p id="phone-error" role="alert" className="text-brand-accent-red text-xs mt-1">{errors.phone.message}</p>}
                             </div>
 
                             {/* Email */}
@@ -116,11 +132,13 @@ export default function ContactForm() {
                                 <input
                                     id="email"
                                     type="email"
+                                    aria-invalid={errors.email ? 'true' : 'false'}
+                                    aria-describedby={errors.email ? 'email-error' : undefined}
                                     className={`w-full px-4 py-3 rounded-lg border focus:ring-2 focus:outline-none transition-colors ${errors.email ? 'border-brand-accent-red focus:border-brand-accent-red focus:ring-brand-accent-red/20' : 'border-gray-200 focus:border-brand-primary focus:ring-brand-primary/20 bg-gray-50'}`}
                                     placeholder="contacto@empresa.com"
                                     {...register('email')}
                                 />
-                                {errors.email && <p className="text-brand-accent-red text-xs mt-1">{errors.email.message}</p>}
+                                {errors.email && <p id="email-error" role="alert" className="text-brand-accent-red text-xs mt-1">{errors.email.message}</p>}
                             </div>
                         </div>
 
@@ -130,11 +148,13 @@ export default function ContactForm() {
                             <textarea
                                 id="message"
                                 rows={4}
+                                aria-invalid={errors.message ? 'true' : 'false'}
+                                aria-describedby={errors.message ? 'message-error' : undefined}
                                 className={`w-full px-4 py-3 rounded-lg border focus:ring-2 focus:outline-none transition-colors resize-none ${errors.message ? 'border-brand-accent-red focus:border-brand-accent-red focus:ring-brand-accent-red/20' : 'border-gray-200 focus:border-brand-primary focus:ring-brand-primary/20 bg-gray-50'}`}
                                 placeholder="Me interesa conocer los planes para promocionar mi negocio durante el fin de semana..."
                                 {...register('message')}
                             ></textarea>
-                            {errors.message && <p className="text-brand-accent-red text-xs mt-1">{errors.message.message}</p>}
+                            {errors.message && <p id="message-error" role="alert" className="text-brand-accent-red text-xs mt-1">{errors.message.message}</p>}
                         </div>
 
                         {/* Honeypot (Protección Anti-Spam) */}
@@ -151,14 +171,14 @@ export default function ContactForm() {
 
                         {/* Mensajes de Estado */}
                         {submitStatus === 'success' && (
-                            <div className="bg-brand-accent-green/10 text-brand-accent-green p-4 rounded-lg flex items-center">
+                            <div role="alert" aria-live="polite" className="bg-brand-accent-green/10 text-brand-accent-green p-4 rounded-lg flex items-center">
                                 <CheckCircle2 className="w-5 h-5 mr-2 flex-shrink-0" />
                                 <p className="text-sm">¡Mensaje enviado con éxito! Nos pondremos en contacto muy pronto.</p>
                             </div>
                         )}
 
                         {submitStatus === 'error' && (
-                            <div className="bg-brand-accent-red/10 text-brand-accent-red p-4 rounded-lg flex items-center">
+                            <div role="alert" aria-live="polite" className="bg-brand-accent-red/10 text-brand-accent-red p-4 rounded-lg flex items-center">
                                 <AlertCircle className="w-5 h-5 mr-2 flex-shrink-0" />
                                 <p className="text-sm">Hubo un error al enviar el mensaje. Por favor, intenta de nuevo.</p>
                             </div>

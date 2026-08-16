@@ -1,0 +1,6 @@
+dist
+node_modules
+.astro
+.netlify
+.DS_Store
+package-lock.json
